@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>可编辑表格 · 个人工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f0f4f9;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            padding: 2rem 1rem;
+            min-height: 100vh;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            background: white;
+            border-radius: 1.5rem;
+            padding: 2rem 1.8rem 2.5rem;
+            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            height: fit-content;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            margin-bottom: 0.2rem;
+            color: #0b1e33;
+        }
+
+        .subtitle {
+            color: #4a5f7a;
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #eef2f8;
+            padding-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .subtitle span {
+            background: #eef3fc;
+            padding: 0.2rem 0.9rem;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            color: #1f3e62;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.2rem;
+        }
+
+        .toolbar button {
+            background: white;
+            border: 1px solid #dce3ed;
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 450;
+            color: #1f3a5f;
+            cursor: pointer;
+            transition: background 0.15s, border 0.15s, transform 0.1s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .toolbar button:hover {
+            background: #e6edf8;
+            border-color: #b3c7de;
+            transform: translateY(-1px);
+        }
+
+        .toolbar button.primary {
+            background: #1f3a5f;
+            border-color: #1f3a5f;
+            color: white;
+        }
+
+        .toolbar button.primary:hover {
+            background: #142d4a;
+            border-color: #142d4a;
+        }
+
+        .toolbar button.danger {
+            color: #b13e4b;
+            border-color: #f0d6d9;
+        }
+
+        .toolbar button.danger:hover {
+            background: #fef0f2;
+            border-color: #e2b6bc;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 0.8rem;
+            border: 1px solid #e6ecf4;
+            background: #fafcff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+            min-width: 400px;
+        }
+
+        th {
+            background: #eef4fc;
+            text-align: left;
+            padding: 0.7rem 1rem;
+            font-weight: 550;
+            color: #1f3a5f;
+            border-bottom: 2px solid #d6e0ec;
+            font-size: 0.9rem;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 0.6rem 1rem;
+            border-bottom: 1px solid #e9eff6;
+            background: white;
+            transition: background 0.1s;
+            min-height: 2.4rem;
+            word-break: break-word;
+            cursor: text;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        td:focus {
+            outline: 2px solid #8ba9d3;
+            outline-offset: -2px;
+            background: #fbfdff;
+            border-radius: 2px;
+        }
+
+        td:hover {
+            background: #f8fbff;
+        }
+
+        /* 空状态占位提示 */
+        td[data-empty="true"]::before {
+            content: "双击编辑";
+            color: #b2c4db;
+            font-style: italic;
+            font-weight: 300;
+        }
+
+        td[data-empty="true"]:focus::before {
+            content: "";
+        }
+
+        .footer-actions {
+            margin-top: 1.2rem;
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .footer-actions button {
+            background: transparent;
+            border: none;
+            color: #4a6a8f;
+            font-size: 0.8rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .footer-actions button:hover {
+            background: #eef3fc;
+        }
+
+        .status-tip {
+            font-size: 0.75rem;
+            color: #7a90af;
+            margin-top: 0.8rem;
+            text-align: right;
+            border-top: 1px solid #eef2f8;
+            padding-top: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .status-tip .save-indicator {
+            color: #1e7b4c;
+            background: #e3f3eb;
+            padding: 0.1rem 0.9rem;
+            border-radius: 40px;
+            font-size: 0.75rem;
+        }
+
+        @media (max-width: 500px) {
+            .container {
+                padding: 1.2rem 0.8rem;
+            }
+            th,
+            td {
+                padding: 0.5rem 0.7rem;
+                font-size: 0.85rem;
+            }
+            h1 {
+                font-size: 1.4rem;
+            }
+            .toolbar button {
+                font-size: 0.75rem;
+                padding: 0.3rem 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>📋 可编辑表格</h1>
+        <div class="subtitle">
+            <span>双击任意单元格 · 文字即时编辑</span>
+            <span>💾 自动保存在浏览器</span>
+        </div>
+
+        <!-- 工具栏 -->
+        <div class="toolbar">
+            <button id="addRowBtn" class="primary">➕ 添加行</button>
+            <button id="addColBtn" class="primary">➕ 添加列</button>
+            <button id="deleteLastRowBtn" class="danger">✖ 删除末行</button>
+            <button id="deleteLastColBtn" class="danger">✖ 删除末列</button>
+            <button id="resetTableBtn">↻ 重置表格</button>
+        </div>
+
+        <!-- 表格区域 -->
+        <div class="table-wrapper">
+            <table id="editableTable">
+                <thead id="tableHead">
+                    <tr>
+                        <th>项目</th>
+                        <th>描述</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr>
+                        <td contenteditable="false" data-empty="true">个人网页</td>
+                        <td contenteditable="false" data-empty="true">基于 HTML/CSS 搭建</td>
+                        <td contenteditable="false" data-empty="true">✅ 已完成</td>
+                    </tr>
+                    <tr>
+                        <td contenteditable="false" data-empty="true">可编辑表格</td>
+                        <td contenteditable="false" data-empty="true">双击单元格编辑文字</td>
+                        <td contenteditable="false" data-empty="true">🔄 进行中</td>
+                    </tr>
+                    <tr>
+                        <td contenteditable="false" data-empty="true">部署上线</td>
+                        <td contenteditable="false" data-empty="true">托管到 Gitee Pages</td>
+                        <td contenteditable="false" data-empty="true">⏳ 待开始</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 底部状态 -->
+        <div class="status-tip">
+            <span>📌 共 <span id="rowCount">3</span> 行 · <span id="colCount">3</span> 列</span>
+            <span class="save-indicator" id="saveIndicator">✓ 已自动保存</span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // --- DOM 引用 ---
+            const table = document.getElementById('editableTable');
+            const thead = document.getElementById('tableHead');
+            const tbody = document.getElementById('tableBody');
+            const rowCountSpan = document.getElementById('rowCount');
+            const colCountSpan = document.getElementById('colCount');
+            const saveIndicator = document.getElementById('saveIndicator');
+
+            // --- 存储 key ---
+            const STORAGE_KEY = 'editable_table_data_v1';
+
+            // --- 工具: 获取当前表格数据 (二维数组) ---
+            function getTableData() {
+                const rows = tbody.querySelectorAll('tr');
+                const data = [];
+                rows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    const rowData = [];
+                    cells.forEach(cell => {
+                        // 获取纯文本内容，去掉占位符干扰
+                        let text = cell.innerText.trim();
+                        // 如果内容是 "双击编辑" 占位，视为空
+                        if (text === '双击编辑') text = '';
+                        rowData.push(text);
+                    });
+                    data.push(rowData);
+                });
+                return data;
+            }
+
+            // --- 工具: 获取当前表头数据 ---
+            function getHeaderData() {
+                const headerRow = thead.querySelector('tr');
+                if (!headerRow) return [];
+                const ths = headerRow.querySelectorAll('th');
+                return Array.from(ths).map(th => th.innerText.trim());
+            }
+
+            // --- 核心: 根据数据渲染表格 (保留 contenteditable) ---
+            function renderTable(headers, rowsData) {
+                // 1. 渲染表头
+                const headerRow = thead.querySelector('tr');
+                if (headerRow) {
+                    // 清空但保留 tr
+                    headerRow.innerHTML = '';
+                    headers.forEach(h => {
+                        const th = document.createElement('th');
+                        th.textContent = h || '列';
+                        headerRow.appendChild(th);
+                    });
+                }
+
+                // 2. 渲染 body
+                tbody.innerHTML = '';
+                rowsData.forEach(rowCells => {
+                    const tr = document.createElement('tr');
+                    // 确保每行列数跟表头一致
+                    const colCount = headers.length;
+                    for (let i = 0; i < colCount; i++) {
+                        const td = document.createElement('td');
+                        td.contentEditable = 'false'; // 防止直接编辑，用双击触发
+                        td.setAttribute('data-empty', 'true');
+                        const val = (rowCells[i] !== undefined && rowCells[i] !== null) ? rowCells[i].trim() : '';
+                        if (val) {
+                            td.textContent = val;
+                            td.removeAttribute('data-empty');
+                        } else {
+                            td.textContent = ''; // 占位符由 css 显示
+                            td.setAttribute('data-empty', 'true');
+                        }
+                        tr.appendChild(td);
+                    }
+                    tbody.appendChild(tr);
+                });
+
+                // 更新计数
+                updateCounts();
+                // 保存到 localStorage
+                saveToLocalStorage();
+                // 显示保存成功
+                showSaveIndicator('✓ 已保存');
+            }
+
+            // --- 保存到 localStorage ---
+            function saveToLocalStorage() {
+                try {
+                    const headers = getHeaderData();
+                    const data = getTableData();
+                    const payload = {
+                        headers: headers,
+                        data: data,
+                        timestamp: Date.now()
+                    };
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+                } catch (e) {
+                    // 忽略存储错误 (如隐私模式)
+                }
+            }
+
+            // --- 从 localStorage 加载 ---
+            function loadFromLocalStorage() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return null;
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.headers) && Array.isArray(parsed.data)) {
+                        return parsed;
+                    }
+                    return null;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            // --- 更新行列计数 ---
+            function updateCounts() {
+                const rows = tbody.querySelectorAll('tr');
+                const rowCount = rows.length;
+                let colCount = 0;
+                if (rows.length > 0) {
+                    const firstRow = rows[0];
+                    colCount = firstRow.querySelectorAll('td').length;
+                } else {
+                    // 如果没有行，取表头列数
+                    const headerRow = thead.querySelector('tr');
+                    if (headerRow) colCount = headerRow.querySelectorAll('th').length;
+                }
+                rowCountSpan.textContent = rowCount;
+                colCountSpan.textContent = colCount;
+            }
+
+            // --- 显示保存指示器 ---
+            let saveTimeout = null;
+
+            function showSaveIndicator(text) {
+                saveIndicator.textContent = text;
+                saveIndicator.style.color = '#1e7b4c';
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    saveIndicator.textContent = '✓ 已自动保存';
+                    saveIndicator.style.color = '#1e7b4c';
+                }, 2500);
+            }
+
+            // --- 重置表格 (恢复到初始状态) ---
+            function resetTable() {
+                const defaultHeaders = ['项目', '描述', '状态'];
+                const defaultData = [
+                    ['个人网页', '基于 HTML/CSS 搭建', '✅ 已完成'],
+                    ['可编辑表格', '双击单元格编辑文字', '🔄 进行中'],
+                    ['部署上线', '托管到 Gitee Pages', '⏳ 待开始']
+                ];
+                renderTable(defaultHeaders, defaultData);
+                showSaveIndicator('↻ 已重置');
+            }
+
+            // --- 添加行 ---
+            function addRow() {
+                const headers = getHeaderData();
+                const colCount = headers.length;
+                if (colCount === 0) return;
+                // 创建一个空行
+                const emptyRow = new Array(colCount).fill('');
+                const currentData = getTableData();
+                currentData.push(emptyRow);
+                renderTable(headers, currentData);
+                showSaveIndicator('➕ 已添加行');
+            }
+
+            // --- 添加列 ---
+            function addCol() {
+                let headers = getHeaderData();
+                let data = getTableData();
+                const newHeader = '新列' + (headers.length + 1);
+                headers.push(newHeader);
+                // 每一行末尾加一个空单元格
+                data = data.map(row => {
+                    row.push('');
+                    return row;
+                });
+                renderTable(headers, data);
+                showSaveIndicator('➕ 已添加列');
+            }
+
+            // --- 删除最后一行 ---
+            function deleteLastRow() {
+                let data = getTableData();
+                if (data.length <= 1) {
+                    alert('至少保留一行');
+                    return;
+                }
+                const headers = getHeaderData();
+                data.pop();
+                renderTable(headers, data);
+                showSaveIndicator('✖ 已删除末行');
+            }
+
+            // --- 删除最后一列 ---
+            function deleteLastCol() {
+                let headers = getHeaderData();
+                if (headers.length <= 1) {
+                    alert('至少保留一列');
+                    return;
+                }
+                let data = getTableData();
+                headers.pop();
+                data = data.map(row => {
+                    row.pop();
+                    return row;
+                });
+                renderTable(headers, data);
+                showSaveIndicator('✖ 已删除末列');
+            }
+
+            // --- 双击编辑: 将 td 变为可编辑 ---
+            function enableCellEditing(e) {
+                const td = e.target.closest('td');
+                if (!td) return;
+                // 如果已经有 contenteditable 且为 true，避免重复
+                if (td.getAttribute('contenteditable') === 'true') return;
+
+                // 记录原内容, 去除占位干扰
+                let originalText = td.innerText.trim();
+                if (originalText === '双击编辑') originalText = '';
+
+                // 设置为可编辑
+                td.contentEditable = 'true';
+                td.setAttribute('data-empty', 'false');
+                // 聚焦并选中内容
+                td.focus();
+                // 将光标移动到末尾
+                const range = document.createRange();
+                const sel = window.getSelection();
+                if (td.childNodes.length > 0) {
+                    range.setStartAfter(td.lastChild);
+                } else {
+                    range.selectNodeContents(td);
+                }
+                range.collapse(false);
+                sel.removeAllRanges();
+                sel.addRange(range);
+
+                // 如果内容为空，插入一个空白占位以便光标显示
+                if (!td.innerText.trim()) {
+                    td.textContent = '';
+                }
+
+                // 监听失焦保存
+                const onBlur = function() {
+                    td.contentEditable = 'false';
+                    // 清理内容，去掉多余空白
+                    let val = td.innerText.trim();
+                    if (val === '') {
+                        td.setAttribute('data-empty', 'true');
+                        td.textContent = '';
+                    } else {
+                        td.removeAttribute('data-empty');
+                        td.textContent = val;
+                    }
+                    // 保存数据
+                    const headers = getHeaderData();
+                    const data = getTableData();
+                    renderTable(headers, data); // 重新渲染以同步
+                    td.removeEventListener('blur', onBlur);
+                };
+                td.addEventListener('blur', onBlur, { once: true });
+
+                // 按 ESC 取消编辑 (恢复原内容)
+                const onKeydown = function(e) {
+                    if (e.key === 'Escape') {
+                        td.textContent = originalText || '';
+                        if (!originalText) {
+                            td.setAttribute('data-empty', 'true');
+                        } else {
+                            td.removeAttribute('data-empty');
+                        }
+                        td.contentEditable = 'false';
+                        td.removeEventListener('keydown', onKeydown);
+                        td.blur();
+                    }
+                    // 按 Enter 让内容换行而不是提交, 允许多行文本
+                    if (e.key === 'Enter') {
+                        // 允许换行，不拦截
+                    }
+                };
+                td.addEventListener('keydown', onKeydown);
+            }
+
+            // --- 初始化事件绑定 ---
+            function initEvents() {
+                // 双击编辑
+                table.addEventListener('dblclick', enableCellEditing);
+
+                // 按钮事件
+                document.getElementById('addRowBtn').addEventListener('click', addRow);
+                document.getElementById('addColBtn').addEventListener('click', addCol);
+                document.getElementById('deleteLastRowBtn').addEventListener('click', deleteLastRow);
+                document.getElementById('deleteLastColBtn').addEventListener('click', deleteLastCol);
+                document.getElementById('resetTableBtn').addEventListener('click', resetTable);
+            }
+
+            // --- 初始化: 加载数据或使用默认 ---
+            function init() {
+                const saved = loadFromLocalStorage();
+                if (saved && saved.headers && saved.data && saved.data.length > 0) {
+                    // 确保数据完整 (每行列数一致)
+                    const colCount = saved.headers.length;
+                    const cleanData = saved.data.map(row => {
+                        while (row.length < colCount) row.push('');
+                        return row.slice(0, colCount);
+                    });
+                    renderTable(saved.headers, cleanData);
+                } else {
+                    // 默认数据
+                    const defaultHeaders = ['项目', '描述', '状态'];
+                    const defaultData = [
+                        ['个人网页', '基于 HTML/CSS 搭建', '✅ 已完成'],
+                        ['可编辑表格', '双击单元格编辑文字', '🔄 进行中'],
+                        ['部署上线', '托管到 Gitee Pages', '⏳ 待开始']
+                    ];
+                    renderTable(defaultHeaders, defaultData);
+                }
+                initEvents();
+            }
+
+            // 启动
+            init();
+        })();
+    </script>
+
+</body>
+</html>
